@@ -441,19 +441,6 @@
     hitungUlang();
     }
 
-    const { data, error } = await sb.from('lembur').select('*').eq('user_id', currentUser.id);
-    if (error) { info.textContent = 'Gagal: ' + error.message; return; }
-
-    const filtered = (data || []).filter(row => {
-      const tgl = row.tanggal || row.date || row.tgl || '';
-      return tgl >= mulai && tgl <= selesai;
-    });
-    const total = filtered.reduce((sum, r) => sum + Number(r.total_upah ?? r.upah ?? r.nominal ?? r.total ?? r.amount ?? 0), 0);
-    document.getElementById('inLemburRp').value = total;
-    info.textContent = `Ditemukan ${filtered.length} catatan lembur (Rp ${rp(total)}).`;
-    hitungUlang();
-  }
-
   function getDataForm() {
     const gapok = Number(cfg.gaji_pokok);
     const rateJam = getRateJam();
