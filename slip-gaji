@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Slip Gaji Mandiri - Hansoll Group</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    header {
+      background: var(--primary); color: #fff; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    header h1 { font-size: 16px; margin: 0; font-weight: 700; }
+    .container { max-width: 620px; margin: 0 auto; padding: 12px; }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 14px;
+      margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+    .section-title {
+      font-size: 12px; font-weight: 800; color: var(--primary-dark);
+      text-transform: uppercase; letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border); padding-bottom: 4px; margin: 14px 0 8px;
+    }
+    .section-title:first-child { margin-top: 0; }
+    .tabs {
+      display: flex; gap: 6px; background: #e2e8f0; padding: 4px;
+      border-radius: 10px; margin-bottom: 12px;
+    }
+    .tab-btn {
+      flex: 1; border: none; background: transparent; padding: 9px 6px;
+      border-radius: 8px; font-weight: 600; font-size: 13px; color: var(--muted); cursor: pointer;
+    }
+    .tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .hidden { display: none !important; }
+    label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin: 8px 0 3px; }
+    input {
+      width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 13px; outline: none; background: #f8fafc;
+    }
+    input:focus { border-color: var(--primary); background: #fff; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .row-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; }
+    .btn {
+      width: 100%; border: none; border-radius: 10px; padding: 11px 14px;
+      font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 12px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; margin-top: 0; width: auto; border-radius: 8px; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .summary-box {
+      background: #f0fdfa; border: 1.5px solid #99f6e4;
+      border-radius: 10px; padding: 12px; margin-top: 14px;
+    }
+    .summary-line { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+    .summary-total {
+      display: flex; justify-content: space-between; font-size: 16px; font-weight: 800;
+      border-top: 1.5px dashed #5eead4; padding-top: 8px; margin-top: 8px; color: var(--primary-dark);
+    }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+    .badge-ok { background: #dcfce7; color: var(--success); }
+    .badge-warn { background: #fef3c7; color: var(--warn); }
+    .badge-err { background: #fee2e2; color: var(--danger); }
+    .history-item {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      margin-bottom: 10px; background: #fff;
+    }
+
+    /* Gaya Cetak Persis Format Slip Hansoll Group */
+    .hs-slip {
+      border: 1.5px solid #334155; background: #fff; color: #0f172a;
+      font-size: 11px; padding: 10px;
+    }
+    .hs-title {
+      text-align: center; font-size: 14px; font-weight: 700;
+      border-bottom: 1.5px solid #cbd5e1; padding-bottom: 6px; margin-bottom: 8px;
+    }
+    .hs-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+    .hs-table td, .hs-table th {
+      border: 1px solid #cbd5e1; padding: 4px 5px; font-size: 10.5px;
+    }
+    .hs-table th { background: #f1f5f9; font-weight: 700; text-align: center; color: #334155; }
+    .hs-right { text-align: right; }
+    .hs-center { text-align: center; }
+    .hs-bold { font-weight: 700; background: #f8fafc; }
+    #statusMsg { font-size: 12px; text-align: center; margin-top: 8px; font-weight: 600; }
+
+    @media print {
+      header, .tabs, #tab-hitung, #tab-riwayat, #tab-atur, .no-print { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .container { max-width: 100%; padding: 0; }
+      #printModal { display: block !important; position: static !important; background: none !important; padding: 0 !important; }
+      .hs-slip { border: 1px solid #000; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Slip Gaji • HANSOLL GROUP</h1>
+  <button id="btnLogout" class="btn btn-sm hidden" style="background:rgba(255,255,255,0.2);color:#fff;">Keluar</button>
+</header>
+
+<div class="container">
+  <!-- LOGIN -->
+  <div id="authView" class="card">
+    <h2 style="margin-top:0;font-size:17px;">Login Akun</h2>
+    <p style="font-size:12px;color:var(--muted);margin-top:-6px;">Gunakan akun yang sama dengan Catatan Lembur.</p>
+    <label>Email</label>
+    <input type="email" id="authEmail" placeholder="nama@email.com" />
+    <label>Password</label>
+    <input type="password" id="authPass" placeholder="••••••••" />
+    <button class="btn btn-primary" onclick="login()">Masuk</button>
+    <div id="authMsg" style="font-size:12px;color:var(--danger);margin-top:8px;text-align:center;"></div>
+  </div>
+
+  <!-- APP -->
+  <div id="appView" class="hidden">
+    <div class="tabs no-print">
+      <button class="tab-btn active" onclick="switchTab('hitung', this)">Hitung Gaji</button>
+      <button class="tab-btn" onclick="switchTab('riwayat', this)">Riwayat Slip</button>
+      <button class="tab-btn" onclick="switchTab('atur', this)">Pengaturan</button>
+    </div>
+
+    <!-- TAB 1: HITUNG -->
+    <div id="tab-hitung" class="card">
+      <div class="section-title">Periode & Kalender</div>
+      <div class="row-2">
+        <div>
+          <label>Label Periode</label>
+          <input type="text" id="inPeriode" placeholder="Desember 2026" />
+        </div>
+        <div>
+          <label>Kode Periode</label>
+          <input type="text" id="inKodePeriode" placeholder="202612" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div>
+          <label>Cut-off Mulai</label>
+          <input type="date" id="inMulai" />
+        </div>
+        <div>
+          <label>Cut-off Selesai</label>
+          <input type="date" id="inSelesai" />
+        </div>
+      </div>
+
+      <div class="row-3">
+        <div><label>Total Hari</label><input type="number" id="inCalTotal" value="30" /></div>
+        <div><label>Hari Kerja</label><input type="number" id="inCalKerja" value="20" /></div>
+        <div><label>Libur</label><input type="number" id="inCalLibur" value="10" /></div>
+      </div>
+      <div class="row-4">
+        <div><label>Masuk</label><input type="number" id="inHrKerja" value="20" /></div>
+        <div><label>Cuti</label><input type="number" id="inHrCuti" value="0" /></div>
+        <div><label>Sakit</label><input type="number" id="inHrSakit" value="0" /></div>
+        <div><label>Absen</label><input type="number" id="inHrAbsen" value="0" oninput="hitungUlang()" /></div>
+      </div>
+
+      <div class="section-title">Jam Lembur (Otomatis dari DB / Manual)</div>
+      <button class="btn btn-outline btn-sm" style="width:100%;margin-bottom:6px;" onclick="tarikLemburOtomatis()">Tarik Total Lembur dari Database</button>
+      <div id="lemburInfo" style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:4px;"></div>
+
+      <div class="row-4">
+        <div><label>150%</label><input type="number" id="inL150" value="0" oninput="hitungLemburDariJam()" /></div>
+        <div><label>200%</label><input type="number" id="inL200" value="0" oninput="hitungLemburDariJam()" /></div>
+        <div><label>300%</label><input type="number" id="inL300" value="0" oninput="hitungLemburDariJam()" /></div>
+        <div><label>400%</label><input type="number" id="inL400" value="0" oninput="hitungLemburDariJam()" /></div>
+      </div>
+      <div class="row-2">
+        <div>
+          <label>Total Jam Poin Lembur</label>
+          <input type="number" id="inTotalJam" value="0" oninput="hitungLemburManualPoin()" />
+        </div>
+        <div>
+          <label>Nominal Lembur (Rp)</label>
+          <input type="number" id="inLemburRp" value="0" oninput="hitungUlang()" />
+        </div>
+      </div>
+
+      <div class="section-title">Pendapatan & Potongan Tambahan</div>
+      <div class="row-3">
+        <div><label>T. Jabatan</label><input type="number" id="inJabatan" value="0" oninput="hitungUlang()" /></div>
+        <div><label>Makan</label><input type="number" id="inMakan" value="0" oninput="hitungUlang()" /></div>
+        <div><label>C. Tahunan</label><input type="number" id="inCutiRp" value="0" oninput="hitungUlang()" /></div>
+      </div>
+      <div class="row-2">
+        <div><label>Premi (Rp)</label><input type="number" id="inPremi" value="100000" oninput="hitungUlang()" /></div>
+        <div><label>T. Insentif (Rp)</label><input type="number" id="inInsentif" value="50000" oninput="hitungUlang()" /></div>
+      </div>
+      <div class="row-3">
+        <div><label>PPH21</label><input type="number" id="inPph" value="0" oninput="hitungUlang()" /></div>
+        <div><label>Pot. Absent</label><input type="number" id="inPotAbsent" value="0" oninput="hitungUlang()" /></div>
+        <div><label>Pinjaman/Lain</label><input type="number" id="inPotLain" value="0" oninput="hitungUlang()" /></div>
+      </div>
+
+      <label>Aktual Diterima di Rekening (Opsional - Cek Selisih)</label>
+      <input type="number" id="inAktual" placeholder="Contoh: 3854000" oninput="hitungUlang()" />
+
+      <div class="summary-box">
+        <div class="summary-line"><span>Upah Lembur / Jam (Gapok ÷ 173)</span><span id="outRateJam">Rp 14.694</span></div>
+        <div class="summary-line"><span>Jumlah Bruto (Pendapatan)</span><span id="outBruto">Rp 0</span></div>
+        <div class="summary-line" style="color:var(--danger);"><span>Total Potongan (BPJS + Lain)</span><span id="outPotongan">- Rp 0</span></div>
+        <div class="summary-line"><span>Pembulatan (ROUND)</span><span id="outRound">Rp 0</span></div>
+        <div class="summary-total"><span>GAJI BERSIH</span><span id="outBersih">Rp 0</span></div>
+        <div id="outSelisih" style="font-size:12px;margin-top:6px;text-align:right;font-weight:700;"></div>
+      </div>
+
+      <button class="btn btn-primary" onclick="simpanSlip()">Simpan Arsip Slip Gaji</button>
+      <button class="btn btn-outline" onclick="previewLangsung()">Preview / Cetak PDF Sekarang</button>
+      <div id="statusMsg"></div>
+    </div>
+
+    <!-- TAB 2: RIWAYAT -->
+    <div id="tab-riwayat" class="hidden">
+      <div id="riwayatList"></div>
+    </div>
+
+    <!-- TAB 3: PENGATURAN -->
+    <div id="tab-atur" class="card hidden">
+      <div class="section-title">Data Karyawan (Default)</div>
+      <label>Nama Perusahaan</label>
+      <input type="text" id="setPt" value="HANSOLL GROUP" />
+      <label>Nama Karyawan</label>
+      <input type="text" id="setNama" value="AJI SAPUTRO" />
+      <div class="row-2">
+        <div><label>NIK</label><input type="text" id="setNik" value="008424" /></div>
+        <div><label>DEPT</label><input type="text" id="setBagian" value="1-CUTTING" /></div>
+      </div>
+      <div class="row-2">
+        <div><label>Gaji Pokok (Rp)</label><input type="number" id="setGapok" value="2541949" /></div>
+        <div><label>Premi Default (Rp)</label><input type="number" id="setPremi" value="100000" /></div>
+      </div>
+      <div class="row-2">
+        <div><label>T. Insentif Default</label><input type="number" id="setInsentif" value="50000" /></div>
+        <div><label>BPJS JHT (2%)</label><input type="number" id="setJht" value="50839" /></div>
+      </div>
+      <div class="row-2">
+        <div><label>BPJS KES (1%)</label><input type="number" id="setKes" value="25419" /></div>
+        <div><label>J. PENSIUN (1%)</label><input type="number" id="setJp" value="25419" /></div>
+      </div>
+      <button class="btn btn-primary" onclick="simpanPengaturan()">Simpan Pengaturan Default</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PRINT PDF -->
+<div id="printModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:50;padding:12px;overflow-y:auto;">
+  <div style="max-width:560px;margin:16px auto;background:#fff;border-radius:10px;padding:12px;">
+    <div id="slipPrintContent"></div>
+    <div class="row-2 no-print" style="margin-top:10px;">
+      <button class="btn btn-primary" onclick="window.print()">Cetak / Download PDF</button>
+      <button class="btn btn-outline" onclick="document.getElementById('printModal').classList.add('hidden')">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // === GANTI DENGAN KREDENSIAL SUPABASE CATATAN-LEMBUR KAMU ===
+  const SUPABASE_URL = 'https://acyfmlpkkuqkravsrdur.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjeWZtbHBra3Vxa3JhdnNyZHVyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMjExMDYsImV4cCI6MjExMzY5NzEwNn0.bOlYEpRKQv43u4pn76xxqU-UqRqOfHqvf-06r07UhPA';
+  // ==============================================================
+
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let currentUser = null;
+  let cfg = {
+    nama_perusahaan: 'HANSOLL GROUP',
+    nama_karyawan: 'AJI SAPUTRO',
+    nik: '008424',
+    bagian: '1-CUTTING',
+    gaji_pokok: 2541949,
+    tunjangan_tetap: 150000, // Premi + Insentif
+    potongan_bpjs_kes: 25419,
+    potongan_bpjs_tk: 50839,
+    potongan_lain_tetap: 25419 // JP
+  };
+
+  const rp = n => Number(n || 0).toLocaleString('id-ID');
+  const getRateJam = () => Math.round(Number(cfg.gaji_pokok) / 173);
+
+  async function init() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) {
+      currentUser = session.user;
+      showApp();
+    }
+    const now = new Date();
+    document.getElementById('inPeriode').value = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }).toUpperCase();
+    const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0');
+    document.getElementById('inKodePeriode').value = `${y}${m}`;
+    document.getElementById('inMulai').value = `${y}-${m}-01`;
+    document.getElementById('inSelesai').value = new Date(y, now.getMonth() + 1, 0).toISOString().split('T')[0];
+  }
+
+  async function login() {
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPass').value;
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return document.getElementById('authMsg').textContent = 'Login gagal: ' + error.message;
+    currentUser = data.user;
+    showApp();
+  }
+
+  document.getElementById('btnLogout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+  async function showApp() {
+    document.getElementById('authView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('btnLogout').classList.remove('hidden');
+    await loadPengaturan();
+    await loadRiwayat();
+    hitungUlang();
+  }
+
+  function switchTab(name, el) {
+    ['hitung', 'riwayat', 'atur'].forEach(t => document.getElementById('tab-' + t).classList.add('hidden'));
+    document.getElementById('tab-' + name).classList.remove('hidden');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    if (name === 'riwayat') loadRiwayat();
+  }
+
+  async function loadPengaturan() {
+    const { data } = await sb.from('pengaturan_gaji').select('*').eq('user_id', currentUser.id).maybeSingle();
+    if (data) cfg = { ...cfg, ...data };
+    document.getElementById('setPt').value = cfg.nama_perusahaan || 'HANSOLL GROUP';
+    document.getElementById('setNama').value = cfg.nama_karyawan || 'AJI SAPUTRO';
+    document.getElementById('setNik').value = cfg.nik || '008424';
+    document.getElementById('setBagian').value = cfg.bagian || '1-CUTTING';
+    document.getElementById('setGapok').value = cfg.gaji_pokok || 2541949;
+    document.getElementById('setJht').value = cfg.potongan_bpjs_tk || 50839;
+    document.getElementById('setKes').value = cfg.potongan_bpjs_kes || 25419;
+    document.getElementById('setJp').value = cfg.potongan_lain_tetap || 25419;
+  }
+
+  async function simpanPengaturan() {
+    const gapok = Number(document.getElementById('setGapok').value || 0);
+    const payload = {
+      user_id: currentUser.id,
+      nama_perusahaan: document.getElementById('setPt').value.trim(),
+      nama_karyawan: document.getElementById('setNama').value.trim(),
+      nik: document.getElementById('setNik').value.trim(),
+      bagian: document.getElementById('setBagian').value.trim(),
+      gaji_pokok: gapok,
+      tunjangan_tetap: Number(document.getElementById('setPremi').value || 0) + Number(document.getElementById('setInsentif').value || 0),
+      potongan_bpjs_tk: Number(document.getElementById('setJht').value || 0),
+      potongan_bpjs_kes: Number(document.getElementById('setKes').value || 0),
+      potongan_lain_tetap: Number(document.getElementById('setJp').value || 0),
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await sb.from('pengaturan_gaji').upsert(payload);
+    if (error) return alert('Gagal simpan: ' + error.message);
+    cfg = payload;
+    hitungUlang();
+    alert('Pengaturan default disimpan!');
+  }
+
+  function hitungLemburDariJam() {
+    const j150 = Number(document.getElementById('inL150').value || 0);
+    const j200 = Number(document.getElementById('inL200').value || 0);
+    const j300 = Number(document.getElementById('inL300').value || 0);
+    const j400 = Number(document.getElementById('inL400').value || 0);
+    const totalPoin = (j150 * 1.5) + (j200 * 2) + (j300 * 3) + (j400 * 4);
+    document.getElementById('inTotalJam').value = totalPoin;
+    document.getElementById('inLemburRp').value = Math.round(totalPoin * getRateJam());
+    hitungUlang();
+  }
+
+  function hitungLemburManualPoin() {
+    const totalPoin = Number(document.getElementById('inTotalJam').value || 0);
+    document.getElementById('inLemburRp').value = Math.round(totalPoin * getRateJam());
+    hitungUlang();
+  }
+
+  async function tarikLemburOtomatis() {
+    const mulai = document.getElementById('inMulai').value;
+    const selesai = document.getElementById('inSelesai').value;
+    const info = document.getElementById('lemburInfo');
+    info.textContent = 'Menarik data dari tabel lembur...';
+
+    const { data, error } = await sb.from('lembur').select('*').eq('user_id', currentUser.id);
+    if (error) { info.textContent = 'Gagal: ' + error.message; return; }
+
+    const filtered = (data || []).filter(row => {
+      const tgl = row.tanggal || row.date || row.tgl || '';
+      return tgl >= mulai && tgl <= selesai;
+    });
+    const total = filtered.reduce((sum, r) => sum + Number(r.total_upah ?? r.upah ?? r.nominal ?? r.total ?? r.amount ?? 0), 0);
+    document.getElementById('inLemburRp').value = total;
+    info.textContent = `Ditemukan ${filtered.length} catatan lembur (Rp ${rp(total)}).`;
+    hitungUlang();
+  }
+
+  function getDataForm() {
+    const gapok = Number(cfg.gaji_pokok);
+    const rateJam = getRateJam();
+    const jabatan = Number(document.getElementById('inJabatan').value || 0);
+    const makan = Number(document.getElementById('inMakan').value || 0);
+    const premi = Number(document.getElementById('inPremi').value || 0);
+    const insentif = Number(document.getElementById('inInsentif').value || 0);
+    const lembur = Number(document.getElementById('inLemburRp').value || 0);
+    const cutiRp = Number(document.getElementById('inCutiRp').value || 0);
+    const bruto = gapok + jabatan + makan + premi + insentif + lembur + cutiRp;
+
+    const pph = Number(document.getElementById('inPph').value || 0);
+    const jht = Number(cfg.potongan_bpjs_tk);
+    const kes = Number(cfg.potongan_bpjs_kes);
+    const jp = Number(cfg.potongan_lain_tetap);
+    const absent = Number(document.getElementById('inPotAbsent').value || 0);
+    const lain = Number(document.getElementById('inPotLain').value || 0);
+    const totalPot = pph + jht + kes + jp + absent + lain;
+
+    const sebelumRound = bruto - totalPot;
+    const bersih = Math.round(sebelumRound / 1000) * 1000;
+    const roundDiff = bersih - sebelumRound;
+
+    return {
+      periode: document.getElementById('inPeriode').value.trim(),
+      kodePeriode: document.getElementById('inKodePeriode').value.trim(),
+      tglMulai: document.getElementById('inMulai').value,
+      tglSelesai: document.getElementById('inSelesai').value,
+      calTotal: document.getElementById('inCalTotal').value,
+      calKerja: document.getElementById('inCalKerja').value,
+      calLibur: document.getElementById('inCalLibur').value,
+      hrKerja: document.getElementById('inHrKerja').value,
+      hrCuti: document.getElementById('inHrCuti').value,
+      hrSakit: document.getElementById('inHrSakit').value,
+      hrAbsen: document.getElementById('inHrAbsen').value,
+      l150: document.getElementById('inL150').value,
+      l200: document.getElementById('inL200').value,
+      l300: document.getElementById('inL300').value,
+      l400: document.getElementById('inL400').value,
+      totalJam: document.getElementById('inTotalJam').value,
+      gapok, rateJam, jabatan, makan, premi, insentif, lembur, cutiRp, bruto,
+      pph, jht, kes, jp, absent, lain, totalPot, roundDiff, bersih,
+      aktual: Number(document.getElementById('inAktual').value || 0)
+    };
+  }
+
+  function hitungUlang() {
+    const d = getDataForm();
+    document.getElementById('outRateJam').textContent = 'Rp ' + rp(d.rateJam);
+    document.getElementById('outBruto').textContent = 'Rp ' + rp(d.bruto);
+    document.getElementById('outPotongan').textContent = '- Rp ' + rp(d.totalPot);
+    document.getElementById('outRound').textContent = 'Rp ' + rp(d.roundDiff);
+    document.getElementById('outBersih').textContent = 'Rp ' + rp(d.bersih);
+
+    const selBox = document.getElementById('outSelisih');
+    if (d.aktual > 0) {
+      const diff = d.aktual - d.bersih;
+      if (diff === 0) selBox.innerHTML = `<span class="badge badge-ok">Transfer PAS sesuai hitungan</span>`;
+      else if (diff > 0) selBox.innerHTML = `<span class="badge badge-warn">Lebih Rp ${rp(diff)}</span>`;
+      else selBox.innerHTML = `<span class="badge badge-err">Kurang Rp ${rp(Math.abs(diff))}</span>`;
+    } else {
+      selBox.innerHTML = '';
+    }
+  }
+
+  function renderHtmlSlip(d) {
+    return `
+      <div class="hs-slip">
+        <div style="font-weight:800;font-size:12px;margin-bottom:4px;">${cfg.nama_perusahaan || 'HANSOLL GROUP'}</div>
+        <div class="hs-title">SLIP GAJI KARYAWAN</div>
+        <table class="hs-table">
+          <tr><td><b>PERIODE</b></td><td>${d.kodePeriode || d.periode}</td><td><b>DEPT</b></td><td>${cfg.bagian || '1-CUTTING'}</td></tr>
+          <tr><td><b>NAMA</b></td><td>${cfg.nama_karyawan || 'AJI SAPUTRO'}</td><td><b>NIK</b></td><td>${cfg.nik || '008424'}</td></tr>
+          <tr><td><b>TGL MASUK</b></td><td>05 Jul 2021</td><td><b>CUT-OFF</b></td><td>${d.tglMulai} s/d ${d.tglSelesai}</td></tr>
+        </table>
+        <table class="hs-table">
+          <tr><th colspan="3">CALENDAR</th><th colspan="4">HARI KERJA</th><th>KURANG</th></tr>
+          <tr class="hs-center"><td>TOTAL</td><td>KERJA</td><td>LIBUR</td><td>KERJA</td><td>CUTI</td><td>SAKIT</td><td>ABSEN</td><td rowspan="2" style="vertical-align:middle;">0</td></tr>
+          <tr class="hs-center"><td>${d.calTotal}</td><td>${d.calKerja}</td><td>${d.calLibur}</td><td>${d.hrKerja}</td><td>${d.hrCuti}</td><td>${d.hrSakit}</td><td>${d.hrAbsen}</td></tr>
+        </table>
+        <table class="hs-table">
+          <tr><th colspan="5">JAM LEMBUR</th><th colspan="2">DIBAYAR GAJI</th></tr>
+          <tr class="hs-center"><td>150%</td><td>200%</td><td>300%</td><td>400%</td><td>TOTAL</td><td>BULAN</td><td>JAM</td></tr>
+          <tr class="hs-center"><td>${d.l150}</td><td>${d.l200}</td><td>${d.l300}</td><td>${d.l400}</td><td>${d.totalJam}</td><td>${rp(d.gapok)}</td><td>${rp(d.rateJam)}</td></tr>
+        </table>
+        <table class="hs-table">
+          <tr><th colspan="2">PENDAPATAN</th><th colspan="2">POTONGAN</th></tr>
+          <tr><td>GAJI POKOK</td><td class="hs-right">${rp(d.gapok)}</td><td>PPH21</td><td class="hs-right">${rp(d.pph)}</td></tr>
+          <tr><td>T. JABATAN</td><td class="hs-right">${rp(d.jabatan)}</td><td>BPJS JHT</td><td class="hs-right">${rp(d.jht)}</td></tr>
+          <tr><td>MAKAN</td><td class="hs-right">${rp(d.makan)}</td><td>BPJS KES</td><td class="hs-right">${rp(d.kes)}</td></tr>
+          <tr><td>PREMI</td><td class="hs-right">${rp(d.premi)}</td><td>J. PENSIUN</td><td class="hs-right">${rp(d.jp)}</td></tr>
+          <tr><td>T. INSENTIF</td><td class="hs-right">${rp(d.insentif)}</td><td>ABSENT</td><td class="hs-right">${rp(d.absent)}</td></tr>
+          <tr><td>LEMBUR</td><td class="hs-right">${rp(d.lembur)}</td><td>LAIN-LAIN / PINJ</td><td class="hs-right">${rp(d.lain)}</td></tr>
+          <tr><td>C. TAHUNAN</td><td class="hs-right">${rp(d.cutiRp)}</td><td></td><td></td></tr>
+          <tr class="hs-bold"><td>JUMLAH BRUTO</td><td class="hs-right">${rp(d.bruto)}</td><td>TOTAL POTONGAN</td><td class="hs-right">${rp(d.totalPot)}</td></tr>
+          <tr><td colspan="2" rowspan="2" style="border:none;"></td><td>ROUND</td><td class="hs-right">${rp(d.roundDiff)}</td></tr>
+          <tr class="hs-bold" style="background:#f0fdfa;"><td>GAJI BERSIH</td><td class="hs-right" style="font-size:12px;">${rp(d.bersih)}</td></tr>
+        </table>
+      </div>
+    `;
+  }
+
+  function previewLangsung() {
+    document.getElementById('slipPrintContent').innerHTML = renderHtmlSlip(getDataForm());
+    document.getElementById('printModal').classList.remove('hidden');
+  }
+
+  async function simpanSlip() {
+    const d = getDataForm();
+    const payload = {
+      user_id: currentUser.id,
+      periode_label: d.periode || 'Tanpa Label',
+      tgl_mulai: d.tglMulai,
+      tgl_selesai: d.tglSelesai,
+      hari_kerja: Number(d.hrKerja),
+      gaji_pokok: d.gapok,
+      tunjangan_tetap: d.premi + d.insentif + d.jabatan,
+      total_makan_transport: d.makan,
+      total_lembur: d.lembur,
+      bonus_lain: d.cutiRp,
+      pot_bpjs_kes: d.kes,
+      pot_bpjs_tk: d.jht,
+      pot_lain_tetap: d.jp,
+      pot_tidak_tetap: d.pph + d.absent + d.lain,
+      total_pendapatan: d.bruto,
+      total_potongan: d.totalPot,
+      estimasi_bersih: d.bersih,
+      aktual_transfer: d.aktual,
+      catatan: JSON.stringify(d)
+    };
+    const { error } = await sb.from('riwayat_slip_gaji').insert(payload);
+    const msg = document.getElementById('statusMsg');
+    if (error) { msg.style.color = 'var(--danger)'; msg.textContent = 'Gagal: ' + error.message; return; }
+    msg.style.color = 'var(--success)'; msg.textContent = 'Arsip slip gaji berhasil disimpan!';
+    setTimeout(() => msg.textContent = '', 3000);
+    loadRiwayat();
+  }
+
+  async function loadRiwayat() {
+    const { data, error } = await sb.from('riwayat_slip_gaji').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
+    const list = document.getElementById('riwayatList');
+    if (error || !data || data.length === 0) {
+      list.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);font-size:13px;">Belum ada arsip slip gaji.</div>`;
+      return;
+    }
+    list.innerHTML = data.map(r => `
+      <div class="history-item">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>${r.periode_label}</strong>
+          <strong style="color:var(--primary);">Rp ${rp(r.estimasi_bersih)}</strong>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin:4px 0 8px;">${r.tgl_mulai} s/d ${r.tgl_selesai} • ${r.hari_kerja} hari kerja</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-primary btn-sm" onclick='bukaSlip(${JSON.stringify(r.catatan || "")})'>Lihat / Cetak PDF</button>
+          <button class="btn btn-danger btn-sm" onclick="hapusSlip('${r.id}')">Hapus</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function bukaSlip(jsonStr) {
+    try {
+      const d = JSON.parse(jsonStr);
+      document.getElementById('slipPrintContent').innerHTML = renderHtmlSlip(d);
+      document.getElementById('printModal').classList.remove('hidden');
+    } catch { alert('Format detail slip lama tidak dapat dibaca.'); }
+  }
+
+  async function hapusSlip(id) {
+    if (!confirm('Hapus arsip slip gaji ini?')) return;
+    await sb.from('riwayat_slip_gaji').delete().eq('id', id);
+    loadRiwayat();
+  }
+
+  init();
+</script>
+</body>
+</html>
