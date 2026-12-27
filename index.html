@@ -390,11 +390,56 @@
     hitungUlang();
   }
 
-  async function tarikLemburOtomatis() {
+    async function tarikLemburOtomatis() {
     const mulai = document.getElementById('inMulai').value;
     const selesai = document.getElementById('inSelesai').value;
     const info = document.getElementById('lemburInfo');
     info.textContent = 'Menarik data dari tabel lembur...';
+
+    const { data, error } = await sb
+      .from('lembur')
+      .select('tanggal, jam, nominal, keterangan')
+      .eq('user_id', currentUser.id)
+      .gte('tanggal', mulai)
+      .lte('tanggal', selesai);
+
+    if (error) {
+      info.textContent = 'Gagal: ' + error.message;
+      return;
+    }
+
+    let totalRp = 0;
+    let totalJam = 0;
+    let j150 = 0, j200 = 0, j300 = 0, j400 = 0;
+
+    (data || []).forEach(r => {
+      const jam = Number(r.jam || 0);
+      const nom = Number(r.nominal || 0);
+      totalJam += jam;
+      totalRp += nom;
+
+      // Deteksi hari libur (Sabtu/Minggu atau ada kata "libur" di keterangan)
+      const day = new Date(r.tanggal + 'T00:00:00').getDay(); // 0=Minggu, 6=Sabtu
+      const ket = String(r.keterangan || '').toLowerCase();
+      const isLibur = day === 0 || day === 6 || ket.includes('libur');
+
+      if (isLibur) {
+        j200 += jam;
+      } else {
+        j150 += jam;
+      }
+    });
+
+    document.getElementById('inL150').value = j150;
+    document.getElementById('inL200').value = j200;
+    document.getElementById('inL300').value = j300;
+    document.getElementById('inL400').value = j400;
+    document.getElementById('inTotalJam').value = totalJam;
+    document.getElementById('inLemburRp').value = totalRp;
+
+    info.textContent = `Ditemukan ${(data || []).length} catatan lembur (${totalJam} jam • Rp ${rp(totalRp)}).`;
+    hitungUlang();
+    }
 
     const { data, error } = await sb.from('lembur').select('*').eq('user_id', currentUser.id);
     if (error) { info.textContent = 'Gagal: ' + error.message; return; }
