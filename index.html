@@ -155,11 +155,11 @@
       <div class="row-2">
         <div>
           <label>Cut-off Mulai</label>
-          <input type="date" id="inMulai" />
+          <input type="date" id="inMulai" onchange="hitungKalenderOtomatis()" />
         </div>
         <div>
           <label>Cut-off Selesai</label>
-          <input type="date" id="inSelesai" />
+          <input type="date" id="inSelesai" onchange="hitungKalenderOtomatis()" />
         </div>
       </div>
 
@@ -440,6 +440,44 @@
     info.textContent = `Ditemukan ${(data || []).length} catatan lembur (${totalJam} jam • Rp ${rp(totalRp)}).`;
     hitungUlang();
     }
+  
+  function hitungKalenderOtomatis() {
+    const mulaiStr = document.getElementById('inMulai').value;
+    const selesaiStr = document.getElementById('inSelesai').value;
+    if (!mulaiStr || !selesaiStr) return;
+
+    const mulai = new Date(mulaiStr + 'T00:00:00');
+    const selesai = new Date(selesaiStr + 'T00:00:00');
+    if (selesai < mulai) return;
+
+    // Update Label & Kode Periode dari tanggal mulai
+    const y = mulai.getFullYear();
+    const m = String(mulai.getMonth() + 1).padStart(2, '0');
+    document.getElementById('inPeriode').value = mulai.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }).toUpperCase();
+    document.getElementById('inKodePeriode').value = `${y}${m}`;
+
+    // Hitung Total Hari, Hari Kerja (Sen-Jum), dan Libur (Sab-Min)
+    let totalHari = 0;
+    let hariKerja = 0;
+    let hariLibur = 0;
+
+    const curr = new Date(mulai);
+    while (curr <= selesai) {
+      totalHari++;
+      const day = curr.getDay(); // 0=Minggu, 6=Sabtu
+      if (day === 0 || day === 6) {
+        hariLibur++;
+      } else {
+        hariKerja++;
+      }
+      curr.setDate(curr.getDate() + 1);
+    }
+
+    document.getElementById('inCalTotal').value = totalHari;
+    document.getElementById('inCalKerja').value = hariKerja;
+    document.getElementById('inCalLibur').value = hariLibur;
+    document.getElementById('inHrKerja').value = hariKerja;
+  }
 
   function getDataForm() {
     const gapok = Number(cfg.gaji_pokok);
