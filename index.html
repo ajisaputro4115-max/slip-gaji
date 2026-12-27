@@ -308,6 +308,7 @@
     document.getElementById('inKodePeriode').value = `${y}${m}`;
     document.getElementById('inMulai').value = `${y}-${m}-01`;
     document.getElementById('inSelesai').value = new Date(y, now.getMonth() + 1, 0).toISOString().split('T')[0];
+    hitungKalenderOtomatis();
   }
 
   async function login() {
