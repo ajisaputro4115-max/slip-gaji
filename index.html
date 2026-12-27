@@ -657,6 +657,9 @@
     await sb.from('riwayat_slip_gaji').delete().eq('id', id);
     loadRiwayat();
   }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
 
   init();
 </script>
